@@ -1,52 +1,69 @@
-"tìm khung giờ cao điểm đặt hàng của shoppe"
+"""Tìm khung giờ cao điểm đặt hàng của gian hàng trên Shopee."""
+
+
 def parse_hour(text):
-    if not isinstance(text, str):
+    """Trả về giờ (số nguyên 0..23) của chuỗi thời điểm dạng "HH:MM", hoặc None nếu chuỗi không hợp lệ (xem đề, mục 2.1)."""
+    text = text.strip()
+    # Kiểm tra định dạng trước khi chuyển sang số nguyên.
+    if len(text) != 5:
         return None
-    cleaned = text.strip()
-    # ktra độ dài và dấu ':' trước khi gọi int() để tránh lỗi định dạng và ký tự lạ
-    if len(cleaned) != 5 or cleaned[2] != ":":
+
+    if text[2] != ":":
         return None
-    hour_part = cleaned[:2]
-    minute_part = cleaned[3:]
-    if not (
-        len(hour_part) == 2
-        and len(minute_part) == 2
-        and all("0" <= ch <= "9" for ch in hour_part)
-        and all("0" <= ch <= "9" for ch in minute_part)
-    ):
+
+    if not text[:2].isdigit() or not text[3:].isdigit():
         return None
-    hour = int(hour_part)
-    minute = int(minute_part)
-    if 0 <= hour <= 23 and 0 <= minute <= 59:
-        return hour
-    return None
+
+    hour = int(text[:2])
+    minute = int(text[3:])
+
+    if hour < 0 or hour > 23:
+        return None
+
+    if minute < 0 or minute > 59:
+        return None
+
+    return hour
 
 
 def count_by_hour(times):
-    # bộ nhớ phụ O(1): chỉ dùng mảng 24 ô cố định, không lưu từng đơn nên không tăng theo n
+    """Trả về (list 24 số đếm đơn theo giờ, số dòng không hợp lệ) (xem đề, mục 2.2)."""
     counts = [0] * 24
     invalid = 0
-    for item in times:
-        hour = parse_hour(item)
+    # Chỉ duyệt times một lần; list đếm luôn có 24 phần tử.
+    for text in times:
+        hour = parse_hour(text)
+
         if hour is None:
             invalid += 1
         else:
             counts[hour] += 1
+
     return counts, invalid
 
 
 def peak_hour_message(times):
+    """Trả về thông báo khung giờ cao điểm (xem đề, mục 2.3)."""
     counts, invalid = count_by_hour(times)
-    best_hour = -1
-    best_count = 0
-    # chỉ cập nhật khi '>' (k dùng '>=') để giữ giờ sớm hơn khi số đơn bằng nhau
-    for hour in range(24):
-        if counts[hour] > best_count:
-            best_count = counts[hour]
-            best_hour = hour
-    if best_hour == -1 or best_count == 0:
+
+    if sum(counts) == 0:
         return f"Chưa có đơn hàng hợp lệ. Bỏ qua {invalid} dòng lỗi."
-    return f"Giờ cao điểm: {best_hour:02d}:00 - {best_hour:02d}:59 ({best_count} đơn). Bỏ qua {invalid} dòng lỗi."
+
+    peak_hour = 0
+    peak_count = counts[0]
+
+    # Duyệt từ giờ 0 đến 23; chỉ cập nhật khi lớn hơn
+    # nên nếu bằng nhau sẽ giữ lại giờ sớm hơn.
+    for hour in range(1, 24):
+        if counts[hour] > peak_count:
+            peak_hour = hour
+            peak_count = counts[hour]
+
+    return (
+        f"Giờ cao điểm: {peak_hour:02d}:00 - {peak_hour:02d}:59 "
+        f"({peak_count} đơn). Bỏ qua {invalid} dòng lỗi."
+    )
+
 
 
 if __name__ == "__main__":
